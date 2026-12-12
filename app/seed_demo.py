@@ -17,6 +17,13 @@ def seed():
         ("OPEN-STUDIO", "Open Studio: Print & Play", "Workshop 17", "theatre", 8, "Meet the makers, try the presses, and take a small piece of the city home.", "650.00", 65),
         ("CITY-AT-DAWN", "The City at Dawn", "Lakeside Promenade", "conference", 12, "A slow morning walk with a local guide and breakfast at the finish.", "450.00", 32),
         ("NIGHT-FIELD", "Night Field Sessions", "Riverside Commons", "concert", 16, "Outdoor sounds, open skies, and no rush to be anywhere else.", "1100.00", 210),
+        ("MONSOON-MELODIES", "Monsoon Melodies", "The Blue Room", "concert", 6, "An acoustic set of new voices, old favorites, and songs made for a rainy evening.", "899.00", 96),
+        ("TABLE-FOR-TWO", "A Table for Two Hundred", "Pepper & Pine", "food", 9, "A generous shared feast with seasonal plates from neighborhood kitchens.", "1250.00", 72),
+        ("PAPER-GARDEN", "The Paper Garden", "Gallery 22", "theatre", 11, "A hands-on printmaking afternoon for curious minds and first-time makers.", "550.00", 40),
+        ("WALK-WITH-US", "Walk With Us: Old Town Stories", "Clocktower Square", "conference", 14, "A local storyteller leads a small-group walk through lanes, legends, and hidden courtyards.", "350.00", 28),
+        ("OPEN-AIR-CINEMA", "Open-Air Cinema Club", "Terrace at The Foundry", "theatre", 18, "A rooftop film night with a short local opener, popcorn, and a skyline seat.", "700.00", 110),
+        ("SUNDAY-MARKET", "Sunday Market & Slow Brunch", "Mango Tree Courtyard", "food", 21, "Meet independent makers, linger over brunch, and bring home something lovely.", "600.00", 85),
+        ("STORY-SALON", "The Story Salon", "The Reading Room", "conference", 25, "An intimate evening of live storytelling, thoughtful conversation, and warm tea.", "499.00", 52),
     ]
     with SessionLocal() as db:
         added = 0
