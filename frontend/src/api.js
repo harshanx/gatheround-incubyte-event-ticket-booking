@@ -1,4 +1,5 @@
-const API = import.meta.env.VITE_API_URL ?? 'http://127.0.0.1:8000'
+const configuredApi = import.meta.env.VITE_API_URL ?? 'http://127.0.0.1:8000'
+const API = /^https?:\/\//i.test(configuredApi) ? configuredApi : `https://${configuredApi}`
 
 export async function request(path, { token, ...options } = {}) {
   const response = await fetch(`${API}${path}`, {

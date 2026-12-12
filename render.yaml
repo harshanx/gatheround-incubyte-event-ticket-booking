@@ -1,0 +1,40 @@
+databases:
+  - name: gatheround-db
+    plan: free
+    region: singapore
+    databaseName: gatheround
+    user: gatheround
+
+services:
+  - type: web
+    name: gatheround-api
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./Dockerfile.api
+    dockerContext: .
+    healthCheckPath: /api/health
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: JWT_SECRET
+        generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: gatheround-db
+          property: connectionString
+      - key: CORS_ORIGINS
+        value: "*"
+
+  - type: web
+    name: gatheround-web
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    envVars:
+      - key: VITE_API_URL
+        fromService:
+          type: web
+          name: gatheround-api
+          envVarKey: RENDER_EXTERNAL_HOSTNAME

@@ -10,6 +10,8 @@ class Base(DeclarativeBase):
 
 
 DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./data/ticketing.db")
+if DATABASE_URL.startswith("postgresql://"):
+    DATABASE_URL = DATABASE_URL.replace("postgresql://", "postgresql+psycopg://", 1)
 if DATABASE_URL.startswith("sqlite:///") and ":memory:" not in DATABASE_URL:
     Path(DATABASE_URL.removeprefix("sqlite:///")).parent.mkdir(parents=True, exist_ok=True)
 

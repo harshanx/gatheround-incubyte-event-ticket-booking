@@ -62,6 +62,10 @@ docker compose up --build -d
 
 The SPA is available at [http://localhost:8080](http://localhost:8080). Nginx serves the SPA and proxies `/api` to the API service. PostgreSQL data is persisted in `postgres_data`. This Compose setup is a deployment starting point; a real rollout should add managed backups, monitoring, HTTPS, secret rotation, and database migrations.
 
+## Deploy to Render
+
+The root `render.yaml` defines a public static frontend, a Docker-based FastAPI service, and PostgreSQL in Singapore. Connect the GitHub repository to Render as a Blueprint to provision the stack. The Blueprint uses free plans for a demo deployment. Render free web services sleep after inactivity, and free PostgreSQL is limited to 1 GB and expires after 30 days; use paid plans for ongoing production operation and durable availability.
+
 ## Test-driven development
 
 The backend acceptance tests use Python's `unittest` runner and FastAPI's `TestClient`:
