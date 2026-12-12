@@ -25,6 +25,8 @@ services:
           property: connectionString
       - key: CORS_ORIGINS
         value: "*"
+      - key: SEED_DEMO_EVENTS
+        value: "true"
 
   - type: web
     name: gatheround-web

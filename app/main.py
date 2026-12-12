@@ -32,6 +32,9 @@ app.add_middleware(CORSMiddleware, allow_origins=origins, allow_credentials=Fals
 @app.on_event("startup")
 def create_tables():
     Base.metadata.create_all(bind=engine)
+    if os.getenv("SEED_DEMO_EVENTS", "").lower() == "true":
+        from app.seed_demo import seed
+        seed()
 
 
 def now_utc() -> datetime:
