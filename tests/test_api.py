@@ -103,6 +103,41 @@ class BookingApiTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertTrue(any(event["id"] == self.event["id"] for event in response.json()))
 
+    def test_admin_can_add_seats_but_guests_cannot(self):
+        denied = self.client.post(f"/api/events/{self.event['id']}/add-seats", headers=self.auth(self.user), json={"seats": 3})
+        self.assertEqual(denied.status_code, 403)
+        response = self.client.post(f"/api/events/{self.event['id']}/add-seats", headers=self.auth(self.admin), json={"seats": 3})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["seats_available"], 8)
+
+    def test_update_rejects_case_insensitive_duplicate_code_and_seats_below_booked(self):
+        other = self.create_event(self.admin, f"OTHER-{id(self)}", seats=4)
+        booked = self.client.post(f"/api/events/{other['id']}/book", headers=self.auth(self.user), json={"tickets": 2})
+        self.assertEqual(booked.status_code, 201)
+        collision = self.client.put(f"/api/events/{other['id']}", headers=self.auth(self.admin), json={"code": self.event["code"].lower()})
+        self.assertEqual(collision.status_code, 409)
+        below_reserved = self.client.put(f"/api/events/{other['id']}", headers=self.auth(self.admin), json={"seats_available": 1})
+        self.assertEqual(below_reserved.status_code, 409)
+
+    def test_event_with_booking_history_cannot_be_deleted(self):
+        booked = self.client.post(f"/api/events/{self.event['id']}/book", headers=self.auth(self.user), json={"tickets": 1})
+        self.assertEqual(booked.status_code, 201)
+        response = self.client.delete(f"/api/events/{self.event['id']}", headers=self.auth(self.admin))
+        self.assertEqual(response.status_code, 409)
+
+    def test_cancellation_after_event_starts_is_rejected(self):
+        booking = self.client.post(f"/api/events/{self.event['id']}/book", headers=self.auth(self.user), json={"tickets": 1}).json()
+        with SessionLocal() as db:
+            event = db.get(Event, self.event["id"])
+            event.starts_at = datetime.now(timezone.utc) - timedelta(minutes=1)
+            db.commit()
+        response = self.client.post(f"/api/bookings/{booking['id']}/cancel", headers=self.auth(self.user))
+        self.assertEqual(response.status_code, 409)
+        self.assertEqual(self.client.get("/api/events").json(), [])
+
+    def test_booking_requires_authentication(self):
+        response = self.client.post(f"/api/events/{self.event['id']}/book", json={"tickets": 1})
+        self.assertEqual(response.status_code, 401)
 
 
 if __name__ == "__main__":
