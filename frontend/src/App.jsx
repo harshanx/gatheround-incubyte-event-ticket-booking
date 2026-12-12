@@ -2,8 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ArrowDownRight, ArrowRight, CalendarDays, Check, ChevronDown, CircleUserRound, Compass, MapPin, Minus, Plus, Search, ShieldCheck, Sparkles, Ticket, X } from 'lucide-react'
 import { dateParts, money, request } from './api'
 
-const categories = ['All events', 'Music', 'Arts & culture', 'Food & drink', 'Community']
-const categoryMap = { Music: 'concert', 'Arts & culture': 'theatre', 'Food & drink': 'food', Community: 'conference' }
+const categories = ['All events', 'Music', 'Arts & culture', 'Food & drink', 'Community', 'Sports']
+const categoryMap = { Music: 'concert', 'Arts & culture': 'theatre', 'Food & drink': 'food', Community: 'conference', Sports: 'sports' }
 
 function App() {
   const [events, setEvents] = useState([])

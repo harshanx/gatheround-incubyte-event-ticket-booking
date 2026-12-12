@@ -24,6 +24,8 @@ def seed():
         ("OPEN-AIR-CINEMA", "Open-Air Cinema Club", "Terrace at The Foundry", "theatre", 18, "A rooftop film night with a short local opener, popcorn, and a skyline seat.", "700.00", 110),
         ("SUNDAY-MARKET", "Sunday Market & Slow Brunch", "Mango Tree Courtyard", "food", 21, "Meet independent makers, linger over brunch, and bring home something lovely.", "600.00", 85),
         ("STORY-SALON", "The Story Salon", "The Reading Room", "conference", 25, "An intimate evening of live storytelling, thoughtful conversation, and warm tea.", "499.00", 52),
+        ("CITY-COURT", "City Court: Open-Air Basketball", "Indiranagar Sports Park", "sports", 7, "A friendly 3-on-3 evening tournament with music, local teams, and room to cheer.", "250.00", 64),
+        ("TRAIL-TOGETHER", "Trail Together: Sunrise 5K", "Cubbon Park North Gate", "sports", 23, "A welcoming community run with a guided warm-up, route marshals, and breakfast at the finish.", "199.00", 120),
     ]
     with SessionLocal() as db:
         added = 0
