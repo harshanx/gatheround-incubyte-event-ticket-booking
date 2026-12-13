@@ -2,29 +2,27 @@
 
 Run date: 2026-12-13 (Asia/Kolkata)
 
+## Backend acceptance suite
+
 Command: `py -m unittest discover -s tests -v`
 
-Initial test-first run: red because `app.main` did not exist.
-
-Final result: **12 tests passed**.
+Result: **15 tests passed**.
 
 ```text
-Ran 12 tests in 4.732s
+Ran 15 tests
 OK
 ```
 
-Frontend build: `cd frontend; npm run build` — passed with Vite 6.4.6.
+The suite covers authentication and registration, admin authorization, event creation and validation, event search, inventory reservation, booking price snapshots, ownership, cancellation, event-time rules, Razorpay order holds, captured-payment verification, and invalid webhook signatures.
 
-Compose validation: `docker compose config -q` — passed.
+The test run emitted a Starlette deprecation warning about the installed `httpx` test transport. It did not affect the results.
 
-The environment emitted a Starlette deprecation warning about the installed `httpx` test transport; it did not affect the test results.
+## Frontend production build
 
-| Area | Cases |
-| --- | --- |
-| Authentication | Registration and login issue a bearer token |
-| Event administration | Admin-only create and duplicate event-code rejection |
-| Booking | Inventory reservation and total-price snapshot |
-| Validation | Invalid and over-capacity requests preserve available seats |
-| Cancellation | Ownership, seat restoration, and duplicate-cancel rejection |
-| Date rules | Past events cannot be booked |
-| Search | Name, category, and price filters |
+Command: `cd frontend; npm run build`
+
+Result: **passed with Vite 6.4.6**.
+
+## Notes
+
+These checks use local test data and mocked Razorpay calls; they do not charge a real payment account or prove that hosted Razorpay credentials/webhook settings are configured. End-to-end payment validation requires Razorpay Test Mode credentials on the deployed API and a successful test checkout/webhook cycle.
