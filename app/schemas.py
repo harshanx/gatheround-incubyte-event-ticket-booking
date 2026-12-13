@@ -88,4 +88,19 @@ class BookingResponse(BaseModel):
     tickets: int
     total_price: Decimal
     booked_at: datetime
-    status: Literal["confirmed", "cancelled"]
+    status: Literal["pending", "confirmed", "cancelled"]
+
+
+class PaymentVerificationRequest(BaseModel):
+    booking_id: int = Field(gt=0)
+    razorpay_order_id: str = Field(min_length=8, max_length=64)
+    razorpay_payment_id: str = Field(min_length=8, max_length=64)
+    razorpay_signature: str = Field(min_length=64, max_length=128)
+
+
+class PaymentOrderResponse(BaseModel):
+    booking_id: int
+    order_id: str
+    amount: int
+    currency: Literal["INR"] = "INR"
+    key_id: str

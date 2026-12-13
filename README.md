@@ -7,6 +7,7 @@ Gatheround is an event discovery and ticket booking SPA built for the Incubyte E
 - Register and sign in with short-lived JWT bearer tokens.
 - Browse, search, and filter upcoming events by name, code, venue, category, time window, and price range.
 - Reserve tickets with atomic inventory updates and a booking-time price snapshot.
+- Pay through Razorpay Checkout: the API creates orders, verifies captured payments, releases timed-out seat holds, and handles signed webhooks and refunds.
 - View bookings and cancel your own confirmed tickets before an event starts.
 - Restrict event administration to addresses in server-side `ADMIN_EMAILS`; admins can create, update, and delete eligible events, and add seats.
 - Preserve booking history by preventing deletion of events with bookings.
@@ -62,6 +63,12 @@ docker compose up --build -d
 
 The SPA is available at [http://localhost:8080](http://localhost:8080). Nginx serves the SPA and proxies `/api` to the API service. PostgreSQL data is persisted in `postgres_data`. This Compose setup is a deployment starting point; a real rollout should add managed backups, monitoring, HTTPS, secret rotation, and database migrations.
 
+## Razorpay payments
+
+Use Razorpay **Test Mode** first. Set `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, and `RAZORPAY_WEBHOOK_SECRET` as server-side environment variables; never place the key secret or webhook secret in frontend variables or source control. For the deployed demo, add them under the `gatheround-api` service in Render's Environment settings. The key ID can use a `rzp_test_...` key for test checkout. Set a webhook in Razorpay to `https://gatheround-api-6k2n.onrender.com/api/payments/webhook`, subscribe to `payment.captured`, and use the same webhook secret in Render. After saving the environment values, redeploy the API. Switch to live keys only after the Razorpay account is activated and the end-to-end payment/refund flow is verified.
+
+The client holds seats for 15 minutes while checkout is in progress. The API confirms bookings only after it verifies the checkout signature and confirms the payment is captured with Razorpay. The webhook is signed and deduplicated. A late payment is refunded; cancelling a paid booking requests a full refund. The development-only `/api/events/{id}/book` route remains unavailable in production.
+
 ## Deploy to Render
 
 The root `render.yaml` defines a public static frontend, a Docker-based FastAPI service, and PostgreSQL in Singapore. Connect the GitHub repository to Render as a Blueprint to provision the stack. The Blueprint uses free plans for a demo deployment. Render free web services sleep after inactivity, and free PostgreSQL is limited to 1 GB and expires after 30 days; use paid plans for ongoing production operation and durable availability.
@@ -98,7 +105,9 @@ All routes start with `/api`. Registration, login, and event discovery are publi
 | POST | `/events` | Admin | Create an event |
 | PUT | `/events/{id}` | Admin | Update an event |
 | DELETE | `/events/{id}` | Admin | Delete an event without booking history |
-| POST | `/events/{id}/book` | Signed in | Reserve tickets (`{"tickets": 2}`) |
+| POST | `/events/{id}/orders` | Signed in | Hold seats and create a Razorpay order (`{"tickets": 2}`) |
+| POST | `/payments/verify` | Signed in | Verify a Checkout payment and confirm the booking |
+| POST | `/payments/webhook` | Razorpay signature | Process captured payment notifications |
 | POST | `/events/{id}/add-seats` | Admin | Increase inventory (`{"seats": 50}`) |
 | GET | `/bookings/me` | Signed in | List the current user's bookings |
 | POST | `/bookings/{id}/cancel` | Booking owner | Cancel before the event begins |
@@ -110,7 +119,7 @@ All routes start with `/api`. Registration, login, and event discovery are publi
 - Event codes are case-insensitively unique at the application and database index level.
 - Passwords are hashed; JWT secret, token lifetime, database URL, administrator emails, and CORS origins are environment-configurable.
 - Inputs are bounded, event times require timezones, SQLite enforces foreign keys, and list endpoints cap pagination.
-- `Base.metadata.create_all` bootstraps an empty database. For existing production data, introduce and run Alembic migrations before changing the schema.
+- `Base.metadata.create_all` bootstraps an empty database. The payment integration includes additive startup changes for its new booking columns; for future production schema evolution, introduce Alembic migrations.
 
 ## My AI Usage
 

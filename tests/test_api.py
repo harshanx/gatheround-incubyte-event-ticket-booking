@@ -4,6 +4,7 @@ import tempfile
 import unittest
 from decimal import Decimal
 from datetime import datetime, timedelta, timezone
+from unittest.mock import patch
 
 _db = tempfile.NamedTemporaryFile(suffix=".sqlite3", delete=False)
 _db.close()
@@ -97,6 +98,35 @@ class BookingApiTests(unittest.TestCase):
     def test_past_events_cannot_be_booked_or_cancelled(self):
         past_event = self.create_event(self.admin, f"PAST-{id(self)}", starts=datetime.now(timezone.utc)-timedelta(days=1))
         self.assertEqual(self.client.post(f"/api/events/{past_event['id']}/book", headers=self.auth(self.user), json={"tickets": 1}).status_code, 409)
+
+    def test_payment_order_holds_inventory_until_payment_finishes(self):
+        with patch.dict(os.environ, {"RAZORPAY_KEY_ID": "rzp_test_example", "RAZORPAY_KEY_SECRET": "test_secret"}), \
+             patch("app.main.razorpay.create_order", return_value={"id": "order_test_123", "amount": 5000, "currency": "INR"}):
+            response = self.client.post(f"/api/events/{self.event['id']}/orders", headers=self.auth(self.user), json={"tickets": 2})
+        self.assertEqual(response.status_code, 201, response.text)
+        self.assertEqual(response.json()["amount"], 5000)
+        self.assertEqual(self.client.get("/api/events").json()[0]["seats_available"], 3)
+        self.assertEqual(self.client.get("/api/bookings/me", headers=self.auth(self.user)).json()[0]["status"], "pending")
+
+    def test_checkout_verification_confirms_only_captured_matching_payment(self):
+        with patch.dict(os.environ, {"RAZORPAY_KEY_ID": "rzp_test_example", "RAZORPAY_KEY_SECRET": "test_secret"}), \
+             patch("app.main.razorpay.create_order", return_value={"id": "order_test_456", "amount": 2500, "currency": "INR"}):
+            order_response = self.client.post(f"/api/events/{self.event['id']}/orders", headers=self.auth(self.user), json={"tickets": 1})
+        self.assertEqual(order_response.status_code, 201, order_response.text)
+        order = order_response.json()
+        with patch("app.main.razorpay.verify_checkout_signature", return_value=True), \
+             patch("app.main.razorpay.fetch_payment", return_value={"id": "pay_test_456", "order_id": order["order_id"], "amount": 2500, "currency": "INR", "status": "captured"}):
+            response = self.client.post("/api/payments/verify", headers=self.auth(self.user), json={
+                "booking_id": order["booking_id"], "razorpay_order_id": order["order_id"],
+                "razorpay_payment_id": "pay_test_456", "razorpay_signature": "a" * 64,
+            })
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertEqual(response.json()["status"], "confirmed")
+
+    def test_webhook_rejects_invalid_signature(self):
+        with patch("app.main.razorpay.verify_webhook_signature", return_value=False):
+            response = self.client.post("/api/payments/webhook", content=b"{}", headers={"X-Razorpay-Event-Id": "evt_unauthenticated"})
+        self.assertEqual(response.status_code, 401)
 
     def test_search_filters_events(self):
         response = self.client.get("/api/events/search", params={"q": "Autumn", "category": "concert", "min_price": 20, "max_price": 30})

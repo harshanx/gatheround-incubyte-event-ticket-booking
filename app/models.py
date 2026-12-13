@@ -47,5 +47,15 @@ class Booking(Base):
     total_price: Mapped[float] = mapped_column(Numeric(10, 2))
     booked_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now)
     status: Mapped[str] = mapped_column(String(12), default="confirmed")
+    razorpay_order_id: Mapped[str | None] = mapped_column(String(64), nullable=True, unique=True)
+    razorpay_payment_id: Mapped[str | None] = mapped_column(String(64), nullable=True, unique=True)
+    payment_expires_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     user: Mapped[User] = relationship(back_populates="bookings")
     event: Mapped[Event] = relationship(back_populates="bookings")
+
+
+class PaymentWebhookEvent(Base):
+    __tablename__ = "payment_webhook_events"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    event_id: Mapped[str] = mapped_column(String(128), unique=True, index=True)
+    received_at: Mapped[datetime] = mapped_column(DateTime, default=utc_now)

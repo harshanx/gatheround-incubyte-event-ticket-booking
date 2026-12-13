@@ -52,7 +52,32 @@ function App() {
 
   async function reserve(event, tickets) {
     if (!token) { setBookingEvent(null); setAuthMode('login'); return }
-    try { await request(`/api/events/${event.id}/book`, { method: 'POST', token, body: JSON.stringify({ tickets }) }); setBookingEvent(null); setNotice({ kind: 'success', text: 'You’re in. The good kind of plans.' }); await Promise.all([loadBookings(), loadEvents()]) }
+    try {
+      const order = await request(`/api/events/${event.id}/orders`, { method: 'POST', token, body: JSON.stringify({ tickets }) })
+      if (!window.Razorpay) throw new Error('Secure checkout did not load. Please refresh and try again.')
+      const checkout = new window.Razorpay({
+        key: order.key_id,
+        amount: order.amount,
+        currency: order.currency,
+        name: 'Gatheround',
+        description: `${tickets} ticket${tickets === 1 ? '' : 's'} · ${event.name}`,
+        order_id: order.order_id,
+        prefill: { name: user?.name, email: user?.email },
+        theme: { color: '#b5f05f' },
+        modal: { ondismiss: () => { Promise.all([loadBookings(), loadEvents()]); setNotice({ kind: 'error', text: 'Payment was not completed. Your seat hold will expire in 15 minutes.' }) } },
+        handler: async response => {
+          try {
+            await request('/api/payments/verify', { method: 'POST', token, body: JSON.stringify({ booking_id: order.booking_id, razorpay_order_id: response.razorpay_order_id, razorpay_payment_id: response.razorpay_payment_id, razorpay_signature: response.razorpay_signature }) })
+            setNotice({ kind: 'success', text: 'Payment confirmed. Your tickets are ready.' })
+          } catch (error) { setNotice({ kind: 'error', text: `${error.message} If your payment was debited, check My tickets before retrying.` }) }
+          finally { setBookingEvent(null); await Promise.all([loadBookings(), loadEvents()]) }
+        },
+      })
+      checkout.on('payment.failed', () => setNotice({ kind: 'error', text: 'Payment could not be completed. Your seat hold will expire in 15 minutes.' }))
+      setBookingEvent(null)
+      checkout.open()
+      await loadEvents()
+    }
     catch (error) { setNotice({ kind: 'error', text: error.message }) }
   }
 
@@ -138,7 +163,7 @@ function BookingModal({ event, onClose, onConfirm, user }) {
   const [count, setCount] = useState(1)
   const date = dateParts(event.starts_at)
   const max = Math.min(event.seats_available, 10)
-  return <div className="modal-backdrop" onMouseDown={event => event.target === event.currentTarget && onClose()}><div className="modal-card booking-modal" role="dialog" aria-modal="true" aria-labelledby="book-title"><button className="modal-close" onClick={onClose} aria-label="Close"><X /></button><div className="eyebrow"><Ticket size={14} /> SAVE YOUR SPOT</div><h2 id="book-title">You’re almost <em>there.</em></h2><div className="booking-summary"><div className="booking-date"><strong>{date.day}</strong><span>{date.month}</span></div><div><h3>{event.name}</h3><p>{date.weekday}, {date.time} · {event.venue}</p></div></div><div className="ticket-count"><div><span className="form-label">HOW MANY IN YOUR CREW?</span><span className="count-limit">{event.seats_available} spots still open</span></div><div className="stepper"><button disabled={count <= 1} onClick={() => setCount(n => n - 1)} aria-label="Remove one ticket"><Minus size={15} /></button><span>{count}</span><button disabled={count >= max} onClick={() => setCount(n => n + 1)} aria-label="Add one ticket"><Plus size={15} /></button></div></div><div className="total-line"><span>YOUR TOTAL</span><strong>{money(Number(event.price) * count)}</strong></div><button className="primary-button" onClick={() => onConfirm(event, count)}>{user ? 'Confirm my tickets' : 'Log in to continue'} <ArrowRight size={16} /></button><div className="secure-note"><ShieldCheck size={14} /> {user ? 'No surprises. You can cancel before the event.' : 'Your spot will be reserved after you log in.'}</div></div></div>
+  return <div className="modal-backdrop" onMouseDown={event => event.target === event.currentTarget && onClose()}><div className="modal-card booking-modal" role="dialog" aria-modal="true" aria-labelledby="book-title"><button className="modal-close" onClick={onClose} aria-label="Close"><X /></button><div className="eyebrow"><Ticket size={14} /> SAVE YOUR SPOT</div><h2 id="book-title">You’re almost <em>there.</em></h2><div className="booking-summary"><div className="booking-date"><strong>{date.day}</strong><span>{date.month}</span></div><div><h3>{event.name}</h3><p>{date.weekday}, {date.time} · {event.venue}</p></div></div><div className="ticket-count"><div><span className="form-label">HOW MANY IN YOUR CREW?</span><span className="count-limit">{event.seats_available} spots still open</span></div><div className="stepper"><button disabled={count <= 1} onClick={() => setCount(n => n - 1)} aria-label="Remove one ticket"><Minus size={15} /></button><span>{count}</span><button disabled={count >= max} onClick={() => setCount(n => n + 1)} aria-label="Add one ticket"><Plus size={15} /></button></div></div><div className="total-line"><span>YOUR TOTAL</span><strong>{money(Number(event.price) * count)}</strong></div><button className="primary-button" onClick={() => onConfirm(event, count)}>{user ? 'Continue to secure payment' : 'Log in to continue'} <ArrowRight size={16} /></button><div className="secure-note"><ShieldCheck size={14} /> {user ? 'Secure Razorpay checkout. Your seats are held for 15 minutes.' : 'Your spot will be reserved after you log in.'}</div></div></div>
 }
 
 function AdminModal({ initialView, events, token, onClose, onCreate, onUpdate, onDelete, onAddSeats }) {
